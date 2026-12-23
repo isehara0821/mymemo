@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Football アーカイブ — MyMemo</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="football.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="../index.html" class="brand">
+        <span class="brand-badge" aria-hidden="true">✨</span>
+        <span>MyMemo</span>
+      </a>
+      <nav class="breadcrumb" aria-label="パンくずリスト">
+        <a class="crumb-link" href="../index.html">🏠 Home</a>
+        <span class="crumb-sep">›</span>
+        <span class="crumb-current">⚽ Football</span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="fb-hero">
+      <div class="hero-eyebrow">⚽ FOOTBALL ROSTER ARCHIVE</div>
+      <h1 class="hero-title">欧州名門クラブ 歴代メンバー図鑑</h1>
+      <p class="hero-desc">
+        1995-96 シーズンから 2026-27 シーズンまで、クラブの歴史を彩った選手たちをポップに収録！<br>
+        気になるクラブを選んで、ポジション別・年代別・国籍別にチェックしよう。
+      </p>
+      <div class="fb-hero-stats" id="hero-stats"></div>
+    </section>
+
+    <section aria-labelledby="clubs-heading">
+      <div class="section-head">
+        <h2 id="clubs-heading" class="section-title">🏟️ クラブを選ぶ</h2>
+        <span class="pill-tag" style="background: var(--pop-yellow);">1995-96 ～ 2026-27</span>
+      </div>
+      <div class="club-grid" id="club-grid"></div>
+    </section>
+
+    <section class="cross-search-box" aria-labelledby="cross-search-heading">
+      <h2 id="cross-search-heading" class="section-title" style="font-size: 1.25rem;">🔍 3クラブ横断 選手検索</h2>
+      <p style="margin: 6px 0 0; font-size: 0.9rem; color: var(--ink-muted);">
+        選手名（日本語・英語）や国籍で3クラブまとめて検索！複数クラブに在籍した選手（例：アンリ、ヴィエラ、ラムジー、マンニンガー）もすぐ見つかります。
+      </p>
+      <div class="cross-search-input-wrap">
+        <input
+          type="search"
+          id="cross-search-input"
+          class="pop-input"
+          placeholder="例：アンリ / 日本 / Zidane / サラー ..."
+          autocomplete="off"
+        >
+      </div>
+      <div id="cross-results" class="cross-results"></div>
+      <p id="cross-hint" class="cross-empty">キーワードを入力するとここに結果が表示されます（最大30件）。</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      MyMemo / Football Archive ⚽ — <a href="../index.html" style="text-decoration: underline;">トップへ戻る</a>
+    </div>
+  </footer>
+
+  <script src="data/summary.js"></script>
+  <script>
+    (function () {
+      const data = window.FOOTBALL_SUMMARY;
+      if (!data) return;
+
+      const badgeText = {
+        arsenal: "ARS",
+        juventus: "JUV",
+        liverpool: "LIV"
+      };
+
+      // Hero stats
+      const statsEl = document.getElementById("hero-stats");
+      statsEl.innerHTML = `
+        <div class="stat-chip"><strong>${data.clubs.length}</strong><span>クラブ収録</span></div>
+        <div class="stat-chip"><strong>${data.totalPlayers.toLocaleString()}</strong><span>総選手レコード</span></div>
+        <div class="stat-chip"><strong>32</strong><span>シーズン分</span></div>
+      `;
+
+      // Club cards
+      const gridEl = document.getElementById("club-grid");
+      gridEl.innerHTML = data.clubs.map((club) => `
+        <a href="${club.page}" class="club-card">
+          <div class="club-card-top club-${club.id}">
+            <div class="club-top-row">
+              <div class="club-emblem">${badgeText[club.id] || "FC"}</div>
+              <span class="pill-tag" style="color: var(--ink); background: var(--pop-yellow);">${club.league}</span>
+            </div>
+            <h3 class="club-name-ja">${club.nameJa}</h3>
+            <p class="club-name-en">${club.nameEn}</p>
+          </div>
+          <div class="club-card-body">
+            <p class="club-tagline">${club.tagline}</p>
+            <div class="pos-mini-grid">
+              <div class="pos-mini gk"><span class="lbl">GK</span><span class="num">${club.counts.GK}</span></div>
+              <div class="pos-mini df"><span class="lbl">DF</span><span class="num">${club.counts.DF}</span></div>
+              <div class="pos-mini mf"><span class="lbl">MF</span><span class="num">${club.counts.MF}</span></div>
+              <div class="pos-mini fw"><span class="lbl">FW</span><span class="num">${club.counts.FW}</span></div>
+            </div>
+            <div class="cat-cta">
+              <span>全 ${club.total} 選手を見る</span>
+              <span aria-hidden="true">→</span>
+            </div>
+          </div>
+        </a>
+      `).join("");
+
+      // Cross-club search
+      const inputEl = document.getElementById("cross-search-input");
+      const resultsEl = document.getElementById("cross-results");
+      const hintEl = document.getElementById("cross-hint");
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      inputEl.addEventListener("input", () => {
+        const q = inputEl.value.trim().toLowerCase();
+        if (!q) {
+          resultsEl.innerHTML = "";
+          hintEl.textContent = "キーワードを入力するとここに結果が表示されます（最大30件）。";
+          hintEl.style.display = "block";
+          return;
+        }
+
+        const matches = data.allPlayers.filter((p) => {
+          return (
+            p.ja.toLowerCase().includes(q) ||
+            p.en.toLowerCase().includes(q) ||
+            p.nat.toLowerCase().includes(q) ||
+            p.years.toLowerCase().includes(q)
+          );
+        });
+
+        if (matches.length === 0) {
+          resultsEl.innerHTML = "";
+          hintEl.textContent = `「${inputEl.value.trim()}」に一致する選手は見つかりませんでした。`;
+          hintEl.style.display = "block";
+          return;
+        }
+
+        const shown = matches.slice(0, 30);
+        hintEl.textContent = matches.length > 30
+          ? `${matches.length} 件ヒット（上位 30 件を表示中）`
+          : `${matches.length} 件ヒット`;
+        hintEl.style.display = "block";
+
+        resultsEl.innerHTML = shown.map((p) => {
+          const mainName = p.ja || p.en;
+          const subName = p.ja ? p.en : "";
+          const searchParam = encodeURIComponent(p.en || p.ja);
+          return `
+            <a class="cross-item" href="${p.page}?q=${searchParam}">
+              <div class="cross-item-top">
+                <span class="pos-badge ${p.pos}">${p.pos}</span>
+                <span class="pill-tag" style="font-size: 0.74rem;">${escapeHtml(p.clubJa)}</span>
+              </div>
+              <strong style="font-size: 1rem;">${escapeHtml(mainName)}</strong>
+              ${subName ? `<span style="font-size: 0.8rem; color: var(--ink-muted);">${escapeHtml(subName)}</span>` : ""}
+              <span style="font-size: 0.8rem; font-weight: 700;">🌍 ${escapeHtml(p.nat)} ・ 📅 ${escapeHtml(p.years)}</span>
+            </a>
+          `;
+        }).join("");
+      });
+    })();
+  </script>
+</body>
+</html>
